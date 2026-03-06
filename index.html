@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Dispensa de Disciplina - CAEPTM</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; padding: 15px; background: #f0f4f8; color: #333; }
+        .container { max-width: 650px; margin: auto; }
+        .bloco { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        h1 { font-size: 1.1rem; color: #004a8d; text-align: center; text-transform: uppercase; line-height: 1.4; margin-bottom: 10px; }
+        .aviso-legal { border: 2px solid #dc3545; background: #f8d7da; color: #721c24; padding: 15px; font-weight: bold; text-align: center; border-radius: 8px; font-size: 0.85rem; margin-bottom: 20px; }
+        label { font-weight: bold; display: block; margin-top: 12px; }
+        select, input { width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; box-sizing: border-box; }
+        .btn-download { background: #004a8d; color: white; text-decoration: none; display: block; text-align: center; padding: 12px; border-radius: 8px; font-weight: bold; margin-bottom: 15px; }
+        .materia-item { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; }
+        input[type="checkbox"] { width: 22px; height: 22px; margin-right: 12px; }
+        .status-ch { background: #e7f1ff; color: #004a8d; padding: 15px; border-radius: 8px; text-align: center; font-weight: bold; }
+        .btn-gerar { background: #28a745; color: white; border: none; padding: 18px; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 20px; }
+        .rodape { text-align: center; margin-top: 30px; padding: 20px; font-size: 0.85rem; color: #444; border-top: 1px solid #ccc; background: white; border-radius: 12px; }
+        
+        #relatorio-print { display: none; background: white; padding: 40px; }
+        @media print {
+            body * { display: none; }
+            #relatorio-print, #relatorio-print * { display: block; }
+            #relatorio-print { position: absolute; left: 0; top: 0; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Simulador de Dispensa de Disciplina - CAEPTM</h1>
+
+    <div class="aviso-legal">
+        ⚠️ ESTA FERRAMENTA É APENAS INFORMATIVA E DE INICIATIVA DA COORDENAÇÃO CAEPTM. 
+        O PROCESSO DEVE SER FORMALIZADO VIA E-MAIL.
+    </div>
+
+    <div class="bloco">
+        <a href="https://drive.google.com/file/d/1oVz5usmxP90HkoHYC-hZf5pcIEBD87eL/view?usp=sharing" target="_blank" class="btn-download">
+            📥 BAIXAR FORMULÁRIO DE DISPENSA (PDF)
+        </a>
+        <h3>1. Identificação</h3>
+        <label>Nome Completo:</label>
+        <input type="text" id="nome-aluno" placeholder="Nome do estudante">
+        
+        <label>Curso Técnico:</label>
+        <select id="curso" onchange="atualizarInterface()">
+            <option value="">-- Selecione --</option>
+            <option value="edificacoes">Técnico em Edificações</option>
+            <option value="sistemas">Técnico em Desenvolvimento de Sistemas</option>
+            <option value="quimica">Técnico em Química</option>
+        </select>
+
+        <label>Série em 2026:</label>
+        <select id="serie" onchange="atualizarInterface()">
+            <option value="1">1ª Série</option>
+            <option value="2">2ª Série</option>
+        </select>
+
+        <label>Origem:</label>
+        <select id="origem" onchange="atualizarInterface()">
+            <option value="interno">Cursado internamente em 2025</option>
+            <option value="externo">Cursado em outra Escola (Externo)</option>
+        </select>
+    </div>
+
+    <div class="bloco">
+        <h3>2. Disciplinas Pretendidas</h3>
+        <div id="lista-materias">Preencha os dados acima para carregar a grade...</div>
+        <div class="status-ch">
+            Carga Horária: <span id="ch-atual">0</span>h / Limite: <span id="ch-limite">0</span>h
+        </div>
+    </div>
+
+    <div class="bloco">
+        <h3>3. Finalização</h3>
+        <label>Idade:</label>
+        <select id="maioridade">
+            <option value="sim">Maior de 18 anos</option>
+            <option value="nao">Menor de idade</option>
+        </select>
+        <button class="btn-gerar" onclick="gerarPDF()">📄 GERAR RELATÓRIO DETALHADO (PDF)</button>
+    </div>
+
+    <div class="rodape">
+        <strong>Desenvolvedor: Evaldo Sérgio de Souza</strong><br>
+        CAEPTM - Coordenação de Assuntos Estudantis e Acompanhamento Pedagógico<br>
+        Timóteo/MG
+    </div>
+</div>
+
+<div id="relatorio-print">
+    <div style="text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px;">
+        <h2 style="margin: 0; padding: 0;">RELATÓRIO DE SIMULAÇÃO DE DISPENSA</h2>
+        <p style="margin: 5px 0; font-weight: bold;">CAEPTM - COORDENAÇÃO DE ASSUNTOS ESTUDANTIS E ACOMPANHAMENTO PEDAGÓGICO</p>
+    </div>
+    
+    <p><strong>NOME:</strong> <span id="p-nome"></span></p>
+    <p><strong>CURSO:</strong> <span id="p-curso"></span> | <strong>SÉRIE:</strong> <span id="p-serie"></span>ª</p>
+    <p><strong>MODALIDADE:</strong> <span id="p-origem"></span></p>
+    
+    <hr>
+    <h3>DISCIPLINAS SELECIONADAS PARA ANÁLISE:</h3>
+    <ul id="p-lista"></ul>
+    <p><strong>CARGA HORÁRIA TOTAL ACUMULADA:</strong> <span id="p-total"></span>h</p>
+    
+    <div style="background: #f9f9f9; padding: 15px; border: 1px solid #ccc; font-size: 0.9rem; margin-top: 20px;">
+        <h4 style="margin-top: 0;">FUNDAMENTAÇÃO ACADÊMICA:</h4>
+        <p>Esta simulação baseia-se nas seguintes normas vigentes de aproveitamento de estudos:</p>
+        <ul>
+            <li><strong>Resolução CEPE 13/2022:</strong> Regulamenta o aproveitamento de estudos nos cursos técnicos.</li>
+            <li><strong>Resolução CEPT/CEPE 27/2026:</strong> Estabelece normas específicas para dispensa e limites de carga horária (30%).</li>
+        </ul>
+        <p>Links para consulta das resoluções:<br>
+           https://www2.cepe.cefetmg.br/resolucoes/resolucoes-anos-2020/r2021-2/cepe-res-2022-013/<br>
+           https://drive.google.com/file/d/1yR8YBv6hRevfoXbIJl4rzTCSqoM8SMD9/view
+        </p>
+    </div>
+
+    <div style="margin-top: 30px; font-weight: bold; border: 2px solid #000; padding: 15px; text-align: center; color: #000;">
+        ESTE DOCUMENTO É EXCLUSIVAMENTE INFORMATIVO E NÃO POSSUI VALIDADE LEGAL COMO PROTOCOLO.
+    </div>
+    
+    <div style="margin-top: 60px; text-align: center;">
+        <p>_________________________________________________<br>Assinatura do Interessado (ou Responsável)</p>
+        <p style="font-size: 0.8rem; color: #555; margin-top: 10px;">Desenvolvedor: Evaldo Sérgio de Souza - Simulador CAEPTM</p>
+    </div>
+</div>
+
+<script>
+    const base1 = [{n:"L. Portuguesa",c:67},{n:"Redação",c:67},{n:"Matemática",c:133},{n:"Física",c:133},{n:"Química Geral",c:67},{n:"Biologia",c:67},{n:"Geografia",c:67},{n:"História",c:67},{n:"Filosofia",c:67},{n:"Sociologia",c:67},{n:"Inglês",c:67},{n:"Artes",c:67},{n:"Ed. Física",c:67}];
+    const base2 = [{n:"L. Portuguesa",c:67},{n:"Redação",c:67},{n:"Matemática",c:100},{n:"Física",c:100},{n:"Química Geral",c:67},{n:"Biologia",c:67},{n:"Geografia",c:67},{n:"História",c:67},{n:"Filosofia",c:67},{n:"Inglês",c:67},{n:"Ed. Física",c:67}];
+    const dados = {
+        edificacoes: { limiteExterno: 890, esp: { 1: [{n:"DTA",c:133},{n:"Tec. Const. 1",c:67},{n:"Mat. Const. 1",c:67},{n:"Leg. e Seg. Trab.",c:67}], 2: [{n:"Topografia",c:133},{n:"Estruturas 1",c:133},{n:"DAC",c:67},{n:"Mat. Const. 2",c:67}] } },
+        sistemas: { limiteExterno: 1040, esp: { 1: [{n:"FP1",c:133},{n:"IHS1",c:67},{n:"PW1",c:67}], 2: [{n:"POO",c:133},{n:"APS",c:100},{n:"BD",c:100},{n:"PW2",c:67}] } },
+        quimica: { limiteExterno: 1000, esp: { 1: [{n:"I. Quim. Exp",c:67},{n:"Microbiologia",c:67},{n:"Lab Micro",c:67},{n:"Quimioinfo",c:67}], 2: [{n:"Fis-Química",c:67},{n:"Quim. Inorg.",c:67},{n:"Quim. Org.",c:67},{n:"Lab QI",c:67},{n:"Lab FQ",c:67},{n:"Lab QO",c:67}] } }
+    };
+
+    let chAtual = 0;
+    function atualizarInterface() {
+        const curso = document.getElementById('curso').value;
+        const serie = document.getElementById('serie').value;
+        const origem = document.getElementById('origem').value;
+        const lista = document.getElementById('lista-materias');
+        if(!curso) return;
+        lista.innerHTML = ""; chAtual = 0; document.getElementById('ch-atual').innerText = "0";
+        const materias = (serie === "1" ? [...base1] : [...base2]).concat(dados[curso].esp[serie]);
+        let totalSerie = materias.reduce((acc, m) => acc + m.c, 0);
+        let limite = (origem === "interno") ? (totalSerie * 0.3) : dados[curso].limiteExterno;
+        document.getElementById('ch-limite').innerText = limite.toFixed(0);
+        materias.forEach((m, i) => {
+            lista.innerHTML += `<div class="materia-item"><input type="checkbox" class="chk-mat" value="${m.c}" data-nome="${m.n}" onchange="validarSoma(this, ${limite})"><label>${m.n} (${m.c}h)</label></div>`;
+        });
+    }
+
+    function validarSoma(cb, limite) {
+        const v = parseFloat(cb.value);
+        if(cb.checked) { if(chAtual + v > limite) { alert("Limite de 30% atingido!"); cb.checked = false; } else { chAtual += v; } } else { chAtual -= v; }
+        document.getElementById('ch-atual').innerText = chAtual.toFixed(0);
+    }
+
+    function gerarPDF() {
+        if(chAtual === 0) return alert("Selecione as disciplinas!");
+        document.getElementById('p-nome').innerText = document.getElementById('nome-aluno').value || "Não informado";
+        document.getElementById('p-curso').innerText = document.getElementById('curso').options[document.getElementById('curso').selectedIndex].text;
+        document.getElementById('p-serie').innerText = document.getElementById('serie').value;
+        document.getElementById('p-origem').innerText = document.getElementById('origem').value.toUpperCase();
+        document.getElementById('p-total').innerText = chAtual.toFixed(0);
+        const pLista = document.getElementById('p-lista');
+        pLista.innerHTML = "";
+        document.querySelectorAll('.chk-mat:checked').forEach(c => {
+            pLista.innerHTML += `<li>${c.getAttribute('data-nome')} (${c.value}h)</li>`;
+        });
+        window.print();
+    }
+</script>
+</body>
+</html>
